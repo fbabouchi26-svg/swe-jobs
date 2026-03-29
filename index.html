@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWE Job Tracker — Direct Apply, No Recruiters</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --card2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --blue: #58a6ff;
+    --green: #3fb950;
+    --gold: #d29922;
+    --red: #f85149;
+    --purple: #a371f7;
+    --orange: #fb8f44;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 24px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .site-title { font-size: 1.25rem; font-weight: 800; }
+  .site-title span { color: var(--blue); }
+  .site-sub { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+  .updated-pill { background: rgba(63,185,80,0.12); color: var(--green); font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(63,185,80,0.25); white-space: nowrap; }
+
+  .filter-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .filter-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 5px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .filter-btn.active, .filter-btn:hover { border-color: var(--blue); color: var(--blue); background: rgba(88,166,255,0.08); }
+
+  .container { max-width: 920px; margin: 0 auto; padding: 24px 16px 80px; }
+
+  /* WARNING BANNER */
+  .warning-strip {
+    background: rgba(251,143,68,0.1);
+    border: 1px solid rgba(251,143,68,0.3);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-size: 0.82rem;
+    color: var(--orange);
+    line-height: 1.5;
+  }
+  .warning-strip strong { color: #fb8f44; }
+
+  /* STRATEGY CARDS */
+  .strategy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .strat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-decoration: none; color: var(--text); transition: border-color 0.15s; display: block; }
+  .strat-card:hover { border-color: var(--blue); }
+  .strat-icon { font-size: 1.4rem; margin-bottom: 6px; }
+  .strat-name { font-size: 0.88rem; font-weight: 700; margin-bottom: 3px; }
+  .strat-why { font-size: 0.72rem; color: var(--green); font-weight: 600; margin-bottom: 4px; }
+  .strat-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.5; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 28px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* JOB CARD */
+  .job-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    transition: border-color 0.15s;
+    position: relative;
+  }
+  .job-card:hover { border-color: rgba(88,166,255,0.4); }
+  .job-card.hot { border-left: 3px solid var(--orange); }
+  .hot-badge { position: absolute; top: 14px; right: 16px; background: rgba(251,143,68,0.15); color: var(--orange); font-size: 0.65rem; font-weight: 800; padding: 2px 8px; border-radius: 8px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  .job-company { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+  .job-title { font-size: 0.97rem; font-weight: 700; color: var(--text); margin-bottom: 8px; line-height: 1.3; }
+  .job-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tag { font-size: 0.7rem; font-weight: 600; padding: 3px 9px; border-radius: 12px; }
+  .tag-loc { background: rgba(88,166,255,0.1); color: var(--blue); }
+  .tag-pay { background: rgba(63,185,80,0.1); color: var(--green); }
+  .tag-remote { background: rgba(163,113,247,0.12); color: var(--purple); }
+  .tag-direct { background: rgba(63,185,80,0.08); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
+  .tag-type { background: rgba(88,166,255,0.06); color: var(--blue); }
+
+  .job-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.6; margin-bottom: 12px; }
+  .job-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .apply-btn { display: inline-flex; align-items: center; gap: 5px; background: var(--blue); color: #0d1117; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; text-decoration: none; }
+  .apply-btn:hover { opacity: 0.85; }
+  .apply-btn.secondary { background: transparent; color: var(--blue); border: 1px solid var(--blue); }
+  .job-note { font-size: 0.72rem; color: var(--muted); font-style: italic; }
+
+  /* TIPS BOX */
+  .tips-box { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 24px; }
+  .tips-box h3 { font-size: 0.85rem; font-weight: 800; margin-bottom: 12px; color: var(--text); }
+  .tip { display: flex; gap: 10px; margin-bottom: 10px; font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
+  .tip:last-child { margin-bottom: 0; }
+  .tip-icon { flex-shrink: 0; font-size: 1rem; }
+
+  @media (max-width: 600px) {
+    .strategy-grid { grid-template-columns: 1fr 1fr; }
+    .job-actions { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <div class="site-title">🎯 SWE Job <span>Tracker</span></div>
+      <div class="site-sub">Direct-apply only · No recruiters · Senior/Mid-level Software Engineering · Updated March 29, 2026</div>
+    </div>
+    <div class="updated-pill">🟢 Live</div>
+  </div>
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="filterJobs('all')">All Roles</button>
+    <button class="filter-btn" onclick="filterJobs('startup')">Startups (YC)</button>
+    <button class="filter-btn" onclick="filterJobs('enterprise')">Enterprise</button>
+    <button class="filter-btn" onclick="filterJobs('remote')">Remote</button>
+    <button class="filter-btn" onclick="filterJobs('boards')">Job Boards</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- RECRUITER WARNING -->
+  <div class="warning-strip">
+    ⚠️ <strong>How to avoid the LinkedIn recruiter trap:</strong> Look for job postings on Greenhouse, Ashby, Lever, or Workable — these are direct company ATS systems, not agencies. Avoid anything that says "submitted on behalf of our client" or comes from a named recruiter before you even applied. The platforms below connect you straight to hiring managers or founders.
+  </div>
+
+  <!-- TIPS for someone with MS + IBM background -->
+  <div class="tips-box">
+    <h3>💡 Your Edge: Microsoft + IBM Background</h3>
+    <div class="tip"><span class="tip-icon">✅</span><span><strong>Lead with systems-level credibility.</strong> MS/IBM signals you can operate in large codebases, distributed systems, and enterprise-scale infrastructure. That's rare and valuable to startups scaling up.</span></div>
+    <div class="tip"><span class="tip-icon">✅</span><span><strong>Target Series B–D startups.</strong> They want engineers who've seen how big companies work and can bring that structure without the bureaucracy. You're exactly what they need.</span></div>
+    <div class="tip"><span class="tip-icon">✅</span><span><strong>Wellfound, YC Jobs, and HN "Who's Hiring?" are your best friends.</strong> Founders read these directly. A sharp one-paragraph intro beats any recruiter-submitted resume.</span></div>
+    <div class="tip"><span class="tip-icon">✅</span><span><strong>Cold email works better than applying blind.</strong> Find the engineering manager or CTO on LinkedIn or the company site, send a 3-sentence email. MS + IBM on the subject line gets opened.</span></div>
+    <div class="tip"><span class="tip-icon">⚠️</span><span><strong>Gap year framing:</strong> Say "I've been consulting/freelancing/upskilling in [X]" — even if minimal. Honest, but positions the year as active, not idle.</span></div>
+  </div>
+
+  <!-- DIRECT-APPLY PLATFORMS -->
+  <div class="section-title" data-section="boards">📡 Best Direct-Apply Platforms — No Recruiter Wall</div>
+  <div class="strategy-grid" data-cat="boards">
+    <a href="https://wellfound.com/role/l/software-engineer/united-states" target="_blank" class="strat-card">
+      <div class="strat-icon">🚀</div>
+      <div class="strat-name">Wellfound</div>
+      <div class="strat-why">Direct to hiring manager</div>
+      <div class="strat-desc">Apply with one profile, message founders/hiring managers directly. No recruiter screen. Best for startup roles.</div>
+    </a>
+    <a href="https://news.ycombinator.com/ask" target="_blank" class="strat-card">
+      <div class="strat-icon">🟠</div>
+      <div class="strat-name">HN "Who Is Hiring?"</div>
+      <div class="strat-why">Engineers hire engineers</div>
+      <div class="strat-desc">Posted monthly. Engineers and founders post directly. Reply in the thread — no middleman, ever.</div>
+    </a>
+    <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="strat-card">
+      <div class="strat-icon">⚡</div>
+      <div class="strat-name">Y Combinator Jobs</div>
+      <div class="strat-why">Founders reviewing resumes</div>
+      <div class="strat-desc">All YC-backed companies. Applications go straight to the founding team. $100K–$400K+ ranges common.</div>
+    </a>
+    <a href="https://www.trueup.io/big-tech-hiring" target="_blank" class="strat-card">
+      <div class="strat-icon">📊</div>
+      <div class="strat-name">TrueUp — Big Tech Tracker</div>
+      <div class="strat-why">Real-time hiring status</div>
+      <div class="strat-desc">Tracks whether Google, Amazon, Microsoft, Apple, Meta, NVIDIA are actively growing or freezing. Know before you apply.</div>
+    </a>
+    <a href="https://builtin.com/jobs/dev-engineering/senior" target="_blank" class="strat-card">
+      <div class="strat-icon">🏗️</div>
+      <div class="strat-name">Built In</div>
+      <div class="strat-why">Tech/startup direct listings</div>
+      <div class="strat-desc">Focused on tech companies. Senior SWE filters. City-specific boards for NYC, SF, Chicago, Seattle, Austin.</div>
+    </a>
+    <a href="https://www.levels.fyi/jobs" target="_blank" class="strat-card">
+      <div class="strat-icon">💰</div>
+      <div class="strat-name">Levels.fyi Jobs</div>
+      <div class="strat-why">Full salary transparency</div>
+      <div class="strat-desc">Tech job board with TC (total comp) shown. Know exactly what you'll make before you apply. No guessing games.</div>
+    </a>
+    <a href="https://github.com/SimplifyJobs/New-Grad-Positions" target="_blank" class="strat-card">
+      <div class="strat-icon">🐙</div>
+      <div class="strat-name">SimplifyJobs GitHub</div>
+      <div class="strat-why">Updated daily</div>
+      <div class="strat-desc">Community-maintained list of full-time SWE roles. Direct company career page links. Use Simplify extension to autofill apps.</div>
+    </a>
+    <a href="https://careers.microsoft.com/us/en/search-results?keywords=software%20engineer" target="_blank" class="strat-card">
+      <div class="strat-icon">🪟</div>
+      <div class="strat-name">Microsoft Careers</div>
+      <div class="strat-why">You know this company</div>
+      <div class="strat-desc">Apply directly to Microsoft roles. As a former employee your application gets flagged — alumni advantage is real.</div>
+    </a>
+    <a href="https://www.ibm.com/careers/software-engineering" target="_blank" class="strat-card">
+      <div class="strat-icon">🔵</div>
+      <div class="strat-name">IBM Careers</div>
+      <div class="strat-why">Alumni have pull</div>
+      <div class="strat-desc">Direct career page for IBM Software Engineering roles. Former IBMers are actively rehired — especially into Watson/watsonx.ai teams.</div>
+    </a>
+  </div>
+
+  <!-- YC STARTUP ROLES (LIVE TODAY) -->
+  <div class="section-title" data-section="startup">⚡ YC Startup Roles — Live Now, Apply Directly to Founders</div>
+
+  <div class="job-card hot" data-cat="startup">
+    <div class="hot-badge">🔥 Top Pay</div>
+    <div class="job-company">LineLeap (YC S19)</div>
+    <div class="job-title">Senior or Staff Software Engineer</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 New York, NY / Remote</span>
+      <span class="tag tag-pay">💰 $200K–$400K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">High-growth consumer tech. Senior or Staff level — this is the range for someone with real engineering depth. $200K–$400K is one of the strongest comp bands on the YC board right now.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <div class="job-card hot" data-cat="startup">
+    <div class="hot-badge">🔥 Staff Level</div>
+    <div class="job-company">Candid Health (YC W20)</div>
+    <div class="job-title">Staff Software Engineer, Infrastructure</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 SF / Denver / NYC / Remote</span>
+      <span class="tag tag-pay">💰 $209K–$283K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Healthcare revenue cycle infrastructure. Staff-level role with top-of-market pay. If you have infrastructure/systems experience from Microsoft or IBM, this is a natural fit.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="startup">
+    <div class="job-company">Substack (YC W18)</div>
+    <div class="job-title">Systems Engineer</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 San Francisco / New York</span>
+      <span class="tag tag-pay">💰 $185K–$225K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Systems-level engineering at one of the most notable publishing platforms of the decade. Strong comp, name-brand company. MS/IBM background is a strong fit for systems depth required here.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="startup remote">
+    <div class="job-company">Flock Safety (YC S17)</div>
+    <div class="job-title">Staff AI Systems Engineer</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 Remote (US)</span>
+      <span class="tag tag-pay">💰 $200K–$240K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Public safety tech — cameras, license plate recognition, AI crime-solving tools used by law enforcement. Staff-level AI systems role. Fully remote. Strong comp.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="startup">
+    <div class="job-company">Prequel (YC W21)</div>
+    <div class="job-title">Senior Software Engineer</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 New York City</span>
+      <span class="tag tag-pay">💰 $150K–$220K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Database infrastructure startup. If you have any background in distributed systems or data infrastructure from your MS/IBM days, strong fit here.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="startup remote">
+    <div class="job-company">BlueCargo (YC S18)</div>
+    <div class="job-title">Senior / Staff Backend Engineer</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 New York / Culver City / Remote</span>
+      <span class="tag tag-pay">💰 $160K–$220K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Logistics/supply chain tech. Senior or Staff backend engineering. Remote-friendly with solid comp range.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="startup">
+    <div class="job-company">Method Financial (YC S19)</div>
+    <div class="job-title">Software Engineer</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 New York / Austin / Washington DC</span>
+      <span class="tag tag-pay">💰 $150K–$190K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Fintech API platform for financial data and debt repayment. Building financial infrastructure. Strong fit for engineers with enterprise API/systems background.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="startup remote">
+    <div class="job-company">Confido (YC S21)</div>
+    <div class="job-title">Software Engineer</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 New York, NY</span>
+      <span class="tag tag-pay">💰 $170K–$250K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">One of the highest comp bands on the YC board for a non-staff role. Payments/fintech. Strong upside for a good engineer.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="startup remote">
+    <div class="job-company">Porter (YC S20)</div>
+    <div class="job-title">Backend Engineer (Go)</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 New York City</span>
+      <span class="tag tag-pay">💰 $100K–$200K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Cloud deployment platform (competitor to Heroku/Render). Go-based backend. If you know Go or want to move into it, strong growth company.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <!-- ENTERPRISE / BIG TECH -->
+  <div class="section-title" data-section="enterprise">🏢 Enterprise & Big Tech — Direct Company Career Pages</div>
+
+  <div class="job-card" data-cat="enterprise">
+    <div class="job-company">Microsoft</div>
+    <div class="job-title">Software Engineer (Multiple Teams)</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 Redmond / NYC / Remote</span>
+      <span class="tag tag-pay">💰 $150K–$250K+ TC</span>
+      <span class="tag tag-direct">✅ Direct — careers.microsoft.com</span>
+    </div>
+    <div class="job-desc">As a former Microsoft employee your application is flagged in the system with an alumni tag — that is a real, documented advantage in their ATS. Apply directly to the careers site, not through any recruiter. Azure, M365, Copilot, and GitHub teams are all actively hiring SWEs in 2026.</div>
+    <div class="job-actions">
+      <a href="https://careers.microsoft.com/us/en/search-results?keywords=software%20engineer" target="_blank" class="apply-btn">→ Microsoft Careers</a>
+      <span class="job-note">Alumni tag = your resume gets reviewed first</span>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="enterprise">
+    <div class="job-company">IBM</div>
+    <div class="job-title">Software Engineer — Watson / watsonx.ai Teams</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 Remote / Multiple</span>
+      <span class="tag tag-pay">💰 $117K–$180K</span>
+      <span class="tag tag-direct">✅ Direct — ibm.com/careers</span>
+    </div>
+    <div class="job-desc">IBM is actively rebuilding its AI engineering bench through watsonx.ai and Watson Machine Learning. As a former IBMer you already know the culture, the tools, and the internal networks. IBM actively rehires former employees. Go directly to the IBM careers page — never through a recruiter for a return.</div>
+    <div class="job-actions">
+      <a href="https://www.ibm.com/careers/software-engineering" target="_blank" class="apply-btn">→ IBM Careers</a>
+      <a href="https://ibmglobal.avature.net/en_US/careers/JobDetail/Entry-Level-Back-End-Developer-2026/55110" target="_blank" class="apply-btn secondary">→ Backend Dev Role</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="enterprise">
+    <div class="job-company">Brex</div>
+    <div class="job-title">Senior Software Engineer</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 New York, NY</span>
+      <span class="tag tag-pay">💰 $170K–$220K+ TC</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">One of the fastest-growing fintech companies. Senior-level engineering. Strong MS/IBM pedigree will stand out here — they want engineers who can build for scale.</div>
+    <div class="job-actions">
+      <a href="https://www.brex.com/careers" target="_blank" class="apply-btn">→ Apply at Brex</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="enterprise">
+    <div class="job-company">Twilio</div>
+    <div class="job-title">Software Engineer L3</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 Denver, CO / Remote</span>
+      <span class="tag tag-pay">💰 $140K–$190K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Communications API infrastructure. L3 is mid-senior level at Twilio. Strong distributed systems work. Remote-friendly.</div>
+    <div class="job-actions">
+      <a href="https://www.twilio.com/en-us/company/jobs" target="_blank" class="apply-btn">→ Apply at Twilio</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="enterprise">
+    <div class="job-company">Cloudflare</div>
+    <div class="job-title">Software Engineer (Multiple Roles)</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 Remote / SF / Austin</span>
+      <span class="tag tag-pay">💰 $160K–$230K TC</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Cloudflare is actively expanding in 2026 — onboarding 1,111 interns and growing engineering headcount. Network infrastructure, security, edge computing. Strong systems background is a direct match.</div>
+    <div class="job-actions">
+      <a href="https://www.cloudflare.com/careers/jobs/" target="_blank" class="apply-btn">→ Apply at Cloudflare</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="enterprise remote">
+    <div class="job-company">Shopify</div>
+    <div class="job-title">Senior Software Engineer (Multiple Teams)</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 Fully Remote</span>
+      <span class="tag tag-pay">💰 $150K–$220K TC</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Shopify is one of the most remote-friendly engineering organizations in the world. Hiring 1,000 interns in 2026 = the company is growing, not contracting. Senior SWE roles open across infrastructure, payments, and platform.</div>
+    <div class="job-actions">
+      <a href="https://www.shopify.com/careers/search?keywords=software+engineer" target="_blank" class="apply-btn">→ Apply at Shopify</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="enterprise remote">
+    <div class="job-company">Vast (Space)</div>
+    <div class="job-title">Senior Software Engineer, Ground Software</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 Long Beach, CA</span>
+      <span class="tag tag-pay">💰 Competitive</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Space company building commercial space stations. Ground software systems. If you've worked on large-scale systems software at IBM or MS, the skill transfer is strong. Open source experience is a plus.</div>
+    <div class="job-actions">
+      <a href="https://www.vastspace.com/careers" target="_blank" class="apply-btn">→ Apply at Vast</a>
+    </div>
+  </div>
+
+  <!-- REMOTE FOCUSED -->
+  <div class="section-title" data-section="remote">🌐 Remote-First Roles</div>
+
+  <div class="job-card" data-cat="remote">
+    <div class="job-company">Ashby (YC W19)</div>
+    <div class="job-title">Senior / Staff+ Product, Platform & Design Engineers</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 Remote (Americas + EMEA)</span>
+      <span class="tag tag-pay">💰 Competitive + equity</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">HR/recruiting software company. Senior and Staff+ engineering roles open across product, platform, and design engineering. Fully remote across Americas and EMEA. Fast-growing YC company.</div>
+    <div class="job-actions">
+      <a href="https://www.ashbyhq.com/careers" target="_blank" class="apply-btn">→ Apply at Ashby</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="remote startup">
+    <div class="job-company">Vitable Health (YC S20)</div>
+    <div class="job-title">Product Engineer — Full Stack / Web</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 Fully Remote</span>
+      <span class="tag tag-pay">💰 $100K–$175K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Healthcare benefits for hourly workers. Fully remote. Product engineer role — full ownership over features from backend to frontend.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer/remote" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="remote startup">
+    <div class="job-company">GoGoGrandparent (YC S16)</div>
+    <div class="job-title">Backend Engineer</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 Fully Remote</span>
+      <span class="tag tag-pay">💰 $80K–$160K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">Accessibility and transportation tech for seniors. Fully remote. Backend engineering role with a mission-driven company serving a growing market.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer/remote" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+  <div class="job-card hot" data-cat="remote">
+    <div class="hot-badge">HN Hiring</div>
+    <div class="job-company">Prophet Town LLC</div>
+    <div class="job-title">Various Software Engineering Roles</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 US Remote + Hybrid</span>
+      <span class="tag tag-pay">💰 $150K–$260K annual TC</span>
+      <span class="tag tag-direct">✅ Direct — reply in HN thread</span>
+    </div>
+    <div class="job-desc">Posted directly on Hacker News "Who Is Hiring? (March 2026)." $150K–$260K annual total compensation. Reply directly in the HN thread — zero recruiter involvement.</div>
+    <div class="job-actions">
+      <a href="https://nchelluri.github.io/hnjobs/" target="_blank" class="apply-btn">→ Browse HN Jobs</a>
+      <span class="job-note">Reply directly in thread — engineers hiring engineers</span>
+    </div>
+  </div>
+
+  <div class="job-card" data-cat="remote">
+    <div class="job-company">Lugg (YC S15)</div>
+    <div class="job-title">Senior Backend Software Engineer</div>
+    <div class="job-meta">
+      <span class="tag tag-remote">🌐 Fully Remote</span>
+      <span class="tag tag-pay">💰 $100K–$200K</span>
+      <span class="tag tag-direct">✅ Direct apply</span>
+    </div>
+    <div class="job-desc">On-demand moving/logistics platform. Senior backend engineering. Fully remote with wide comp band.</div>
+    <div class="job-actions">
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer/remote" target="_blank" class="apply-btn">→ Apply via YC</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function filterJobs(cat) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+
+  if (cat === 'all') {
+    document.querySelectorAll('.job-card').forEach(c => c.style.display = '');
+    document.querySelectorAll('.section-title').forEach(s => s.style.display = '');
+    document.querySelectorAll('.strategy-grid').forEach(s => s.style.display = '');
+    return;
+  }
+
+  document.querySelectorAll('.job-card').forEach(c => {
+    const cats = (c.dataset.cat || '').split(' ');
+    c.style.display = cats.includes(cat) ? '' : 'none';
+  });
+
+  document.querySelectorAll('.section-title').forEach(s => {
+    s.style.display = (!s.dataset.section || s.dataset.section === cat) ? '' : 'none';
+  });
+
+  document.querySelectorAll('.strategy-grid').forEach(s => {
+    const catAttr = s.dataset.cat || '';
+    s.style.display = (catAttr === cat || cat === 'boards') ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>
