@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Malik Brahimi — Live SWE Job Tracker</title>
+<style>
+  :root { color-scheme: dark; }
+  :root {
+    --bg: #0d1117; --card: #161b22; --card2: #1c2128; --border: #30363d;
+    --text: #e6edf3; --muted: #7d8590; --blue: #58a6ff; --green: #3fb950;
+    --gold: #d29922; --red: #f85149; --purple: #a371f7; --orange: #fb8f44; --teal: #39d0c8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 20px 24px 16px; position: sticky; top: 0; z-index: 100; }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .site-title { font-size: 1.2rem; font-weight: 800; }
+  .site-title span { color: var(--blue); }
+  .site-sub { font-size: 0.73rem; color: var(--muted); margin-top: 3px; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .live-pill { background: rgba(63,185,80,0.12); color: var(--green); font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(63,185,80,0.25); }
+  .refresh-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 4px 12px; border-radius: 20px; font-size: 0.73rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .refresh-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .refresh-btn.spinning { color: var(--blue); border-color: var(--blue); }
+  .last-updated { font-size: 0.68rem; color: var(--muted); }
+
+  .filter-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .filter-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 5px 14px; border-radius: 20px; font-size: 0.77rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .filter-btn.active, .filter-btn:hover { border-color: var(--blue); color: var(--blue); background: rgba(88,166,255,0.08); }
+  .filter-btn.local-btn.active, .filter-btn.local-btn:hover { border-color: var(--teal); color: var(--teal); background: rgba(57,208,200,0.08); }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 24px 16px 80px; }
+
+  /* PROFILE */
+  .profile-banner { background: linear-gradient(135deg,rgba(88,166,255,0.07),rgba(163,113,247,0.05)); border: 1px solid rgba(88,166,255,0.18); border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; }
+  .profile-name { font-size: 0.97rem; font-weight: 800; margin-bottom: 4px; }
+  .profile-tagline { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+  .profile-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font-size: 0.67rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .chip-azure { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
+  .chip-ai { background: rgba(163,113,247,0.1); color: var(--purple); border: 1px solid rgba(163,113,247,0.2); }
+  .chip-iot { background: rgba(57,208,200,0.1); color: var(--teal); border: 1px solid rgba(57,208,200,0.2); }
+  .chip-backend { background: rgba(63,185,80,0.1); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
+  .chip-data { background: rgba(210,153,34,0.1); color: var(--gold); border: 1px solid rgba(210,153,34,0.2); }
+
+  /* TIPS */
+  .tips-box { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; }
+  .tips-box h3 { font-size: 0.83rem; font-weight: 800; margin-bottom: 10px; }
+  .tip { display: flex; gap: 10px; margin-bottom: 9px; font-size: 0.8rem; line-height: 1.55; color: var(--muted); }
+  .tip:last-child { margin-bottom: 0; }
+  .tip-icon { flex-shrink: 0; }
+
+  /* SECTION TITLE */
+  .section-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 28px 0 12px; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .section-count { background: var(--card2); color: var(--muted); font-size: 0.65rem; padding: 2px 7px; border-radius: 10px; border: 1px solid var(--border); font-weight: 700; }
+
+  /* JOB CARD */
+  .job-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 15px 18px; margin-bottom: 10px; transition: border-color 0.15s; position: relative; }
+  .job-card:hover { border-color: rgba(88,166,255,0.4); }
+  .job-card.local-card { border-left: 3px solid var(--teal); }
+  .job-card.hot-card { border-left: 3px solid var(--orange); }
+  .badge { position: absolute; top: 13px; right: 15px; font-size: 0.63rem; font-weight: 800; padding: 2px 8px; border-radius: 8px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .badge-local { background: rgba(57,208,200,0.12); color: var(--teal); }
+  .badge-hot { background: rgba(251,143,68,0.15); color: var(--orange); }
+  .badge-live { background: rgba(63,185,80,0.12); color: var(--green); }
+  .badge-new { background: rgba(88,166,255,0.12); color: var(--blue); }
+
+  .job-company { font-size: 0.7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+  .job-title { font-size: 0.94rem; font-weight: 700; margin-bottom: 8px; line-height: 1.3; }
+  .job-title a { color: var(--text); text-decoration: none; }
+  .job-title a:hover { color: var(--blue); }
+  .job-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+  .tag { font-size: 0.68rem; font-weight: 600; padding: 3px 9px; border-radius: 12px; }
+  .tag-loc { background: rgba(88,166,255,0.1); color: var(--blue); }
+  .tag-pay { background: rgba(63,185,80,0.1); color: var(--green); }
+  .tag-remote { background: rgba(163,113,247,0.12); color: var(--purple); }
+  .tag-match { background: rgba(57,208,200,0.1); color: var(--teal); border: 1px solid rgba(57,208,200,0.2); }
+  .tag-direct { background: rgba(63,185,80,0.08); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
+
+  .job-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.6; margin-bottom: 9px; }
+  .match-box { font-size: 0.76rem; color: var(--teal); background: rgba(57,208,200,0.05); border: 1px solid rgba(57,208,200,0.15); border-radius: 8px; padding: 8px 12px; margin-bottom: 11px; line-height: 1.5; }
+  .match-box strong { color: var(--teal); }
+  .job-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .apply-btn { display: inline-flex; align-items: center; gap: 5px; background: var(--blue); color: #0d1117; padding: 7px 15px; border-radius: 8px; font-weight: 700; font-size: 0.78rem; text-decoration: none; }
+  .apply-btn:hover { opacity: 0.85; }
+  .apply-btn.ghost { background: transparent; color: var(--blue); border: 1px solid var(--blue); }
+  .apply-btn.teal-btn { background: var(--teal); color: #0d1117; }
+  .job-note { font-size: 0.7rem; color: var(--muted); font-style: italic; }
+
+  /* LIVE SECTION */
+  .live-section { }
+  .company-group { margin-bottom: 20px; }
+  .company-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 10px 14px; background: var(--card2); border: 1px solid var(--border); border-radius: 10px; }
+  .company-logo-placeholder { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; flex-shrink: 0; }
+  .company-info { flex: 1; }
+  .company-name { font-size: 0.85rem; font-weight: 800; }
+  .company-sub { font-size: 0.7rem; color: var(--muted); margin-top: 1px; }
+  .company-count { font-size: 0.68rem; color: var(--green); font-weight: 700; background: rgba(63,185,80,0.1); padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(63,185,80,0.2); }
+  .company-count.none { color: var(--muted); background: transparent; border-color: var(--border); }
+
+  .live-job-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 13px 16px; margin-bottom: 8px; transition: border-color 0.15s; }
+  .live-job-card:hover { border-color: rgba(88,166,255,0.35); }
+  .live-job-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+  .live-job-title a { color: var(--text); text-decoration: none; }
+  .live-job-title a:hover { color: var(--blue); }
+  .live-job-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .live-job-actions { display: flex; gap: 8px; }
+
+  /* LOADING STATE */
+  .loading-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+  .loading-spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 0.8rem; color: var(--muted); }
+
+  /* EMPTY STATE */
+  .empty-state { padding: 16px; text-align: center; font-size: 0.8rem; color: var(--muted); border: 1px dashed var(--border); border-radius: 10px; margin-bottom: 8px; }
+
+  /* STRATEGY GRID */
+  .strategy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .strat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-decoration: none; color: var(--text); transition: border-color 0.15s; display: block; }
+  .strat-card:hover { border-color: var(--blue); }
+  .strat-icon { font-size: 1.3rem; margin-bottom: 6px; }
+  .strat-name { font-size: 0.86rem; font-weight: 700; margin-bottom: 3px; }
+  .strat-why { font-size: 0.7rem; color: var(--green); font-weight: 600; margin-bottom: 4px; }
+  .strat-desc { font-size: 0.7rem; color: var(--muted); line-height: 1.5; }
+
+  /* FILTER VISIBILITY */
+  .filterable { }
+  .hidden { display: none; }
+
+  @media (max-width: 600px) {
+    .strategy-grid { grid-template-columns: 1fr 1fr; }
+    .job-actions, .live-job-actions { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <div class="site-title">🎯 Malik's <span>Live SWE Tracker</span></div>
+      <div class="site-sub">Azure · IoT · LLM/AI · Backend · Pulls live from company job boards</div>
+    </div>
+    <div class="header-right">
+      <span class="live-pill">🟢 Live</span>
+      <span class="last-updated" id="lastUpdated">Fetching…</span>
+      <button class="refresh-btn" id="refreshBtn" onclick="fetchAllJobs()">↻ Refresh</button>
+    </div>
+  </div>
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+    <button class="filter-btn local-btn" onclick="setFilter('local',this)">📍 Local MA/RI</button>
+    <button class="filter-btn" onclick="setFilter('live',this)">⚡ Live Listings</button>
+    <button class="filter-btn" onclick="setFilter('boards',this)">Job Boards</button>
+    <button class="filter-btn" onclick="setFilter('tips',this)">💡 Tips</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- PROFILE -->
+  <div class="profile-banner filterable" data-tags="all tips">
+    <div class="profile-name">Malik Brahimi — Software Engineer II · 6+ yrs · Plainville, MA</div>
+    <div class="profile-tagline">Azure cloud infrastructure, IoT device telemetry (MQTT/EventHub), LLM/OpenAI integration, backend microservices. Microsoft Cloud for Manufacturing → IBM DataStage → HPE. UMass Amherst CS.</div>
+    <div class="profile-chips">
+      <span class="chip chip-azure">Azure · AKS · ARM/Bicep</span>
+      <span class="chip chip-ai">OpenAI · LLM · Redis Sessions</span>
+      <span class="chip chip-iot">MQTT · EventHub · IoT Telemetry</span>
+      <span class="chip chip-backend">ASP.NET · Java · Python · C#</span>
+      <span class="chip chip-data">Azure Data Factory · Kusto · Pipelines</span>
+    </div>
+  </div>
+
+  <!-- TIPS -->
+  <div class="tips-box filterable" data-tags="all tips">
+    <h3>💡 Your Edge — How to Frame Each Skill</h3>
+    <div class="tip"><span class="tip-icon">🔵</span><span><strong>MQTT + EventHub IoT telemetry</strong> is rare at Azure scale. Lead with it for any IoT, edge, or connected-device company — Blues, Utilidata, Quarksen. Most engineers have never touched this stack in production.</span></div>
+    <div class="tip"><span class="tip-icon">🤖</span><span><strong>OpenAI + Redis session management + golden query corpus</strong> = you built RAG-adjacent LLM tooling before most teams knew what RAG was. Frame it as "AI-native backend engineering."</span></div>
+    <div class="tip"><span class="tip-icon">☁️</span><span><strong>ARM/Bicep + AKS + RBAC + NSG</strong> = you built Azure infra, not just consumed it. Target companies heavy on Azure (MS return, healthcare tech, fintech). Most startups don't have anyone who can do this.</span></div>
+    <div class="tip"><span class="tip-icon">📍</span><span><strong>Local companies first.</strong> Blues (Stow), Utilidata (Providence), Geisel (Worcester), Oomph (Providence) — reach out to founders directly. They don't always post jobs publicly.</span></div>
+    <div class="tip"><span class="tip-icon">⚠️</span><span><strong>Gap framing:</strong> "Since Microsoft I've been freelancing (The Martin Agency) and consulting while deepening my AI/LLM backend skills." Honest, accurate, active.</span></div>
+  </div>
+
+  <!-- LOCAL MA/RI — ALWAYS CURATED (small companies rarely post to standard APIs) -->
+  <div class="section-title filterable" data-tags="all local">📍 Local MA/RI — Reach Out Directly</div>
+
+  <div class="job-card local-card filterable" data-tags="all local">
+    <div class="badge badge-local">📍 Stow, MA</div>
+    <div class="job-company">Blues · blues.com</div>
+    <div class="job-title">Software Engineer — IoT / Cloud Platform</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 Stow, MA</span>
+      <span class="tag tag-match">⚡ Strong match</span>
+      <span class="tag tag-pay">💰 $130K–$200K+</span>
+    </div>
+    <div class="job-desc">Founded by Ray Ozzie (built Lotus Notes, built Azure). Cellular + satellite IoT connectivity platform for developers. $98M raised. Developer-focused hardware + cloud.</div>
+    <div class="match-box"><strong>Your angle:</strong> You built MQTT/EventHub/EventGrid IoT telemetry ingestion at Microsoft scale — that's Blues' entire domain. Ray Ozzie was Chief Software Architect at the Microsoft you worked at. Open with that: "I built IoT telemetry infrastructure at Microsoft while you were building Azure." Tweet @rozzie or message on LinkedIn.</div>
+    <div class="job-actions">
+      <a href="https://blues.com/careers" target="_blank" class="apply-btn teal-btn">→ Blues Careers</a>
+      <a href="https://www.linkedin.com/in/rozzie/" target="_blank" class="apply-btn ghost">→ Ray Ozzie on LinkedIn</a>
+    </div>
+  </div>
+
+  <div class="job-card local-card filterable" data-tags="all local">
+    <div class="badge badge-local">📍 Providence, RI</div>
+    <div class="job-company">Utilidata · utilidata.com</div>
+    <div class="job-title">Software Engineer — Edge AI / Cloud Infrastructure</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 Providence, RI</span>
+      <span class="tag tag-match">⚡ Strong match</span>
+      <span class="tag tag-pay">💰 $140K–$200K</span>
+    </div>
+    <div class="job-desc">Embeds distributed AI into the electric grid via a custom NVIDIA module on smart meters. 77 employees. Edge AI + cloud + IoT at scale. NVIDIA partnership.</div>
+    <div class="match-box"><strong>Your angle:</strong> Azure IoT telemetry (MQTT/EventHub/EventGrid) + OpenAI/LLM integration = direct match to their edge AI + cloud pipeline. Message: "I've been following what you're doing with NVIDIA on edge AI — it maps to the IoT telemetry work I built at Microsoft."</div>
+    <div class="job-actions">
+      <a href="https://builtin.com/company/utilidata/jobs" target="_blank" class="apply-btn teal-btn">→ Built In Listings</a>
+      <a href="https://www.utilidata.com/careers" target="_blank" class="apply-btn ghost">→ Utilidata Careers</a>
+    </div>
+  </div>
+
+  <div class="job-card local-card filterable" data-tags="all local">
+    <div class="badge badge-local">📍 Worcester, MA</div>
+    <div class="job-company">Geisel Software · geisel.software</div>
+    <div class="job-title">Software Engineer — Robotics / Embedded / Autonomous Systems</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 Worcester area</span>
+      <span class="tag tag-match">✅ Good match</span>
+    </div>
+    <div class="job-desc">NASA-grade clients. Robotics, AI, autonomous systems, embedded platforms. Small serious team built by engineer-founder Brian Geisel.</div>
+    <div class="match-box"><strong>Your angle:</strong> Lead with the hardest thing you built — MQTT telemetry system or the AKS/ASP.NET query infrastructure. Brian Geisel respects craft. Visit geisel.software/our-team, find something specific about their NASA work, message him on LinkedIn with that observation.</div>
+    <div class="job-actions">
+      <a href="https://geisel.software" target="_blank" class="apply-btn teal-btn">→ Geisel Software</a>
+    </div>
+  </div>
+
+  <div class="job-card local-card filterable" data-tags="all local">
+    <div class="badge badge-local">📍 Providence, RI</div>
+    <div class="job-company">Oomph Inc. · oomphinc.com</div>
+    <div class="job-title">Senior Software Engineer — Digital Products</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 Providence, RI</span>
+      <span class="tag tag-match">✅ Solid match</span>
+      <span class="tag tag-pay">💰 $130K–$175K</span>
+    </div>
+    <div class="job-desc">Award-winning digital product agency, 20 years, clients in healthcare/finance/education. Founder Chris Murray built it brick by brick — values craft.</div>
+    <div class="match-box"><strong>Your angle:</strong> "I spent 5 years building software at Microsoft and IBM that millions of people relied on. I want to bring that reliability discipline to client-facing products." Reference something specific from their blog. Chris responds to specificity.</div>
+    <div class="job-actions">
+      <a href="https://www.oomphinc.com/careers" target="_blank" class="apply-btn teal-btn">→ Oomph Careers</a>
+      <a href="https://www.linkedin.com/in/cmurrayweb/" target="_blank" class="apply-btn ghost">→ Chris Murray on LinkedIn</a>
+    </div>
+  </div>
+
+  <div class="job-card local-card filterable" data-tags="all local">
+    <div class="badge badge-local">📍 Mansfield, MA</div>
+    <div class="job-company">Mansfield Bio-Incubator · bioinc.org</div>
+    <div class="job-title">First Engineer / Contractor — Biotech/HealthTech Startups</div>
+    <div class="job-meta">
+      <span class="tag tag-loc">📍 7 miles from Plainville</span>
+      <span class="tag tag-match">✅ Opportunity</span>
+    </div>
+    <div class="job-desc">30+ early-stage biotech companies, most 1–5 people with no dedicated engineer. Key targets: Quarksen (IoT gas sensor + cloud pipeline), Predictive Healthcare AI (FDA-listed wound monitor), OddityLabs (AI drug discovery ML).</div>
+    <div class="match-box"><strong>Your angle for Quarksen:</strong> Connected IoT sensor + cloud data pipeline — your MQTT/EventHub background is a direct hit. "Getting from sensor hardware to scalable cloud pipeline is a specific problem I've solved at Microsoft. What does your data architecture look like?"</div>
+    <div class="job-actions">
+      <a href="https://www.bioinc.org" target="_blank" class="apply-btn teal-btn">→ Mansfield BioInc</a>
+      <a href="https://www.quarksen.com" target="_blank" class="apply-btn ghost">→ Quarksen</a>
+    </div>
+  </div>
+
+  <!-- LIVE LISTINGS (fetched from job board APIs) -->
+  <div class="section-title filterable" data-tags="all live">
+    ⚡ Live Listings — Pulled from Company Job Boards
+    <span class="section-count" id="liveCount">…</span>
+  </div>
+  <div id="liveJobsContainer" class="filterable" data-tags="all live"></div>
+
+  <!-- JOB BOARDS -->
+  <div class="section-title filterable" data-tags="all boards">📡 Direct-Apply Platforms</div>
+  <div class="strategy-grid filterable" data-tags="all boards">
+    <a href="https://wellfound.com/role/l/software-engineer/united-states" target="_blank" class="strat-card">
+      <div class="strat-icon">🚀</div><div class="strat-name">Wellfound</div>
+      <div class="strat-why">Direct to hiring manager</div>
+      <div class="strat-desc">Apply directly, message founders. No recruiter screen. Best for startup roles.</div>
+    </a>
+    <a href="https://news.ycombinator.com/ask" target="_blank" class="strat-card">
+      <div class="strat-icon">🟠</div><div class="strat-name">HN "Who Is Hiring?"</div>
+      <div class="strat-why">Engineers hire engineers</div>
+      <div class="strat-desc">Monthly thread. Reply directly — zero middleman. Search "Azure" or "LLM" in the thread.</div>
+    </a>
+    <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" class="strat-card">
+      <div class="strat-icon">⚡</div><div class="strat-name">Y Combinator Jobs</div>
+      <div class="strat-why">Founders read applications</div>
+      <div class="strat-desc">All YC-backed companies. Applications go straight to the founding team.</div>
+    </a>
+    <a href="https://www.trueup.io/big-tech-hiring" target="_blank" class="strat-card">
+      <div class="strat-icon">📊</div><div class="strat-name">TrueUp</div>
+      <div class="strat-why">Real-time hiring status</div>
+      <div class="strat-desc">See if Microsoft, Google, Amazon are actively hiring or frozen before applying.</div>
+    </a>
+    <a href="https://builtin.com/jobs/dev-engineering/senior" target="_blank" class="strat-card">
+      <div class="strat-icon">🏗️</div><div class="strat-name">Built In</div>
+      <div class="strat-why">Tech-focused listings</div>
+      <div class="strat-desc">Senior SWE filters. Boston-specific board for local roles.</div>
+    </a>
+    <a href="https://www.levels.fyi/jobs" target="_blank" class="strat-card">
+      <div class="strat-icon">💰</div><div class="strat-name">Levels.fyi Jobs</div>
+      <div class="strat-why">Full comp transparency</div>
+      <div class="strat-desc">TC shown upfront. Know what you'll make before applying. Filter by $150K+.</div>
+    </a>
+    <a href="https://careers.microsoft.com/us/en/search-results?keywords=software%20engineer" target="_blank" class="strat-card">
+      <div class="strat-icon">🪟</div><div class="strat-name">Microsoft Careers</div>
+      <div class="strat-why">Alumni tag = reviewed first</div>
+      <div class="strat-desc">Former employee flag in ATS. Azure IoT, Copilot, Cloud for Industry teams hiring.</div>
+    </a>
+    <a href="https://www.ibm.com/careers/software-engineering" target="_blank" class="strat-card">
+      <div class="strat-icon">🔵</div><div class="strat-name">IBM Careers</div>
+      <div class="strat-why">Alumni actively rehired</div>
+      <div class="strat-desc">watsonx.ai and DataStage teams. You have direct institutional context — use it.</div>
+    </a>
+  </div>
+
+</div>
+
+<script>
+// ─── COMPANY CONFIGURATIONS ───────────────────────────────────────────────────
+// Each entry defines a company, their job board API, and Malik-specific match context.
+const COMPANIES = [
+  {
+    name: "Cloudflare",
+    slug: "cloudflare",
+    api: "greenhouse",
+    color: "#f48120",
+    initials: "CF",
+    desc: "Network infrastructure, security, edge computing. Expanding in 2026.",
+    match: "NSG + RBAC + AKS at Microsoft = you've configured network security and distributed infra at scale. That's Cloudflare's core domain.",
+    careers: "https://www.cloudflare.com/careers/jobs/",
+    keywords: ["engineer", "software", "backend", "infrastructure", "platform", "cloud"]
+  },
+  {
+    name: "Shopify",
+    slug: "shopify",
+    api: "greenhouse",
+    color: "#96bf48",
+    initials: "SH",
+    desc: "Remote-first, growing engineering org. Infrastructure and platform teams.",
+    match: "Full-stack depth (React → ASP.NET → Azure infra) + Python/Azure Data Factory pipeline work fits Shopify's platform and data teams.",
+    careers: "https://www.shopify.com/careers",
+    keywords: ["engineer", "software", "backend", "infrastructure", "platform"]
+  },
+  {
+    name: "Brex",
+    slug: "brex",
+    api: "greenhouse",
+    color: "#fa4e0e",
+    initials: "BX",
+    desc: "Fintech. Fast-growing. Senior engineers from enterprise backgrounds stand out.",
+    match: "ASP.NET endpoints on AKS with complex filtering/projection support = API infrastructure engineering. Brex needs exactly that reliability depth.",
+    careers: "https://www.brex.com/careers",
+    keywords: ["engineer", "software", "backend", "infrastructure", "platform"]
+  },
+  {
+    name: "Ashby",
+    slug: "ashbyhq",
+    api: "ashby",
+    color: "#5865f2",
+    initials: "AB",
+    desc: "HR/recruiting software (YC W19). Fully remote. Building AI features into ATS.",
+    match: "Backend platform work (ASP.NET, microservices, Redis) + OpenAI integration work is directly relevant — they're shipping AI features right now.",
+    careers: "https://www.ashbyhq.com/careers",
+    keywords: ["engineer", "software", "backend", "platform", "infrastructure"]
+  },
+  {
+    name: "Twilio",
+    slug: "twilio",
+    api: "greenhouse",
+    color: "#f22f46",
+    initials: "TW",
+    desc: "Communications API infrastructure. Distributed systems. Remote-friendly.",
+    match: "MQTT messaging + EventHub + API endpoint design at Microsoft. Twilio is fundamentally an API + messaging infrastructure company — same muscle.",
+    careers: "https://www.twilio.com/en-us/company/jobs",
+    keywords: ["engineer", "software", "backend", "infrastructure", "platform"]
+  },
+  {
+    name: "Flock Safety",
+    slug: "flocksafety",
+    api: "greenhouse",
+    color: "#1a73e8",
+    initials: "FS",
+    desc: "Public safety tech. AI systems. Staff-level remote roles. YC S17.",
+    match: "IoT device telemetry (MQTT/EventHub) + LLM/AI integration at Microsoft. Flock processes high-volume camera data through AI pipelines — you've done exactly this.",
+    careers: "https://www.flocksafety.com/careers",
+    keywords: ["engineer", "software", "backend", "ai", "infrastructure", "platform"]
+  }
+];
+
+const SWE_KEYWORDS = ["engineer", "software", "backend", "infrastructure", "platform", "cloud", "swe", "developer", "fullstack", "full-stack", "full stack", "devops", "sre", "reliability", "ai", "ml"];
+
+// ─── FETCH HELPERS ────────────────────────────────────────────────────────────
+async function fetchGreenhouse(slug) {
+  const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs?content=false`);
+  if (!res.ok) throw new Error(`Greenhouse ${slug}: ${res.status}`);
+  const data = await res.json();
+  return (data.jobs || []).map(j => ({
+    title: j.title,
+    url: j.absolute_url,
+    location: (j.location && j.location.name) || "See listing",
+    source: "Greenhouse"
+  }));
+}
+
+async function fetchAshby(slug) {
+  const res = await fetch(`https://api.ashbyhq.com/posting-api/job-board/${slug}`);
+  if (!res.ok) throw new Error(`Ashby ${slug}: ${res.status}`);
+  const data = await res.json();
+  return (data.jobPostings || []).map(j => ({
+    title: j.title,
+    url: j.jobUrl || `https://www.ashbyhq.com/careers`,
+    location: (j.isRemote ? "Remote" : (j.locationName || "See listing")),
+    source: "Ashby"
+  }));
+}
+
+async function fetchLever(slug) {
+  const res = await fetch(`https://api.lever.co/v0/postings/${slug}?mode=json`);
+  if (!res.ok) throw new Error(`Lever ${slug}: ${res.status}`);
+  const data = await res.json();
+  return (data || []).map(j => ({
+    title: j.text,
+    url: j.hostedUrl,
+    location: (j.categories && j.categories.location) || "See listing",
+    source: "Lever"
+  }));
+}
+
+function isSWERole(title) {
+  const t = title.toLowerCase();
+  return SWE_KEYWORDS.some(k => t.includes(k));
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderLoading(company) {
+  return `
+    <div class="company-group" id="group-${company.slug}">
+      <div class="company-header">
+        <div class="company-logo-placeholder" style="background:${company.color}22;color:${company.color}">${company.initials}</div>
+        <div class="company-info">
+          <div class="company-name">${company.name}</div>
+          <div class="company-sub">${company.desc}</div>
+        </div>
+        <span class="company-count none">fetching…</span>
+      </div>
+      <div class="loading-card">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Fetching live jobs from ${company.name}…</div>
+      </div>
+    </div>`;
+}
+
+function renderCompanyGroup(company, jobs) {
+  const filtered = jobs.filter(j => isSWERole(j.title));
+  const countEl = filtered.length > 0
+    ? `<span class="company-count">${filtered.length} open role${filtered.length !== 1 ? 's' : ''}</span>`
+    : `<span class="company-count none">0 SWE roles now</span>`;
+
+  let jobsHtml = '';
+  if (filtered.length === 0) {
+    jobsHtml = `<div class="empty-state">No SWE-matching roles right now — check back or apply proactively via their careers page.</div>`;
+  } else {
+    jobsHtml = filtered.map(j => `
+      <div class="live-job-card">
+        <div class="live-job-title"><a href="${j.url}" target="_blank">${j.title}</a></div>
+        <div class="live-job-meta">
+          <span class="tag tag-loc">📍 ${j.location}</span>
+          <span class="tag badge-live" style="border-radius:12px;padding:3px 9px;">🟢 Live</span>
+        </div>
+        <div class="match-box" style="margin-bottom:10px"><strong>Your angle:</strong> ${company.match}</div>
+        <div class="live-job-actions">
+          <a href="${j.url}" target="_blank" class="apply-btn">→ Apply Directly</a>
+          <a href="${company.careers}" target="_blank" class="apply-btn ghost">All ${company.name} roles</a>
+        </div>
+      </div>`).join('');
+  }
+
+  return `
+    <div class="company-group" id="group-${company.slug}">
+      <div class="company-header">
+        <div class="company-logo-placeholder" style="background:${company.color}22;color:${company.color}">${company.initials}</div>
+        <div class="company-info">
+          <div class="company-name">${company.name}</div>
+          <div class="company-sub">${company.desc}</div>
+        </div>
+        ${countEl}
+      </div>
+      ${jobsHtml}
+    </div>`;
+}
+
+function renderError(company, err) {
+  return `
+    <div class="company-group" id="group-${company.slug}">
+      <div class="company-header">
+        <div class="company-logo-placeholder" style="background:${company.color}22;color:${company.color}">${company.initials}</div>
+        <div class="company-info">
+          <div class="company-name">${company.name}</div>
+          <div class="company-sub">${company.desc}</div>
+        </div>
+        <span class="company-count none">check manually</span>
+      </div>
+      <div class="empty-state">
+        Couldn't fetch live listings — <a href="${company.careers}" target="_blank" style="color:var(--blue)">check ${company.name} careers directly →</a>
+        <br><small style="margin-top:4px;display:block">${company.match}</small>
+      </div>
+    </div>`;
+}
+
+// ─── MAIN FETCH ───────────────────────────────────────────────────────────────
+async function fetchCompany(company) {
+  try {
+    let jobs;
+    if (company.api === 'greenhouse') jobs = await fetchGreenhouse(company.slug);
+    else if (company.api === 'ashby') jobs = await fetchAshby(company.slug);
+    else if (company.api === 'lever') jobs = await fetchLever(company.slug);
+    else throw new Error('Unknown API');
+
+    const el = document.getElementById(`group-${company.slug}`);
+    if (el) el.outerHTML = renderCompanyGroup(company, jobs);
+    else document.getElementById('liveJobsContainer').innerHTML += renderCompanyGroup(company, jobs);
+  } catch (e) {
+    const el = document.getElementById(`group-${company.slug}`);
+    if (el) el.outerHTML = renderError(company, e);
+  }
+  updateLiveCount();
+}
+
+function updateLiveCount() {
+  const all = document.querySelectorAll('.live-job-card');
+  const count = all.length;
+  const el = document.getElementById('liveCount');
+  if (el) el.textContent = count > 0 ? `${count} open` : 'loading…';
+}
+
+async function fetchAllJobs() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  btn.textContent = '↻ Refreshing…';
+
+  // Render loading skeletons
+  const container = document.getElementById('liveJobsContainer');
+  container.innerHTML = COMPANIES.map(renderLoading).join('');
+
+  // Fetch all in parallel
+  await Promise.allSettled(COMPANIES.map(fetchCompany));
+
+  const now = new Date();
+  document.getElementById('lastUpdated').textContent =
+    'Updated ' + now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  btn.classList.remove('spinning');
+  btn.textContent = '↻ Refresh';
+}
+
+// ─── FILTER ───────────────────────────────────────────────────────────────────
+function setFilter(tag, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  document.querySelectorAll('.filterable').forEach(el => {
+    const tags = (el.dataset.tags || '').split(' ');
+    el.classList.toggle('hidden', !tags.includes(tag));
+  });
+
+  // Live section special case: always show container div
+  if (tag === 'live' || tag === 'all') {
+    document.getElementById('liveJobsContainer').classList.remove('hidden');
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+fetchAllJobs();
+</script>
+</body>
+</html>
